@@ -58,6 +58,29 @@ img {
   color: #ffffff;
 }
 
+:root {
+  --bc-hero-title-y: 0px;
+  --bc-hero-title-opacity: 1;
+  --bc-hero-word-y: 0px;
+  --bc-hero-word-scale: 1;
+  --bc-hero-word-opacity: 1;
+  --bc-hero-class-y: 0px;
+  --bc-hero-class-opacity: 1;
+  --bc-hero-rib-left-x: 0px;
+  --bc-hero-rib-left-y: 0px;
+  --bc-hero-rib-center-x: 0px;
+  --bc-hero-rib-center-y: 0px;
+  --bc-hero-rib-center-scale: 1;
+  --bc-hero-rib-back-x: 0px;
+  --bc-hero-rib-back-y: 0px;
+  --bc-hero-next-y: 100vh;
+  --bc-hero-next-scale: 1.055;
+  --bc-hero-next-opacity: 0;
+  --bc-hero-next-title-y: 120px;
+  --bc-hero-next-title-blur: 13px;
+  --bc-hero-next-title-opacity: 0;
+}
+
 .architecture-field {
   position: absolute;
   inset: 0;
@@ -128,6 +151,68 @@ html[data-theme="dark"] .architecture-rib {
       rgba(226, 226, 220, 0.92) 43px
     );
   filter: drop-shadow(20px 28px 22px rgba(0, 0, 0, 0.52));
+}
+
+.scroll-hero .architecture-rib {
+  animation: none;
+  will-change: transform;
+}
+
+.scroll-hero .architecture-rib-left {
+  transform: translate3d(var(--bc-hero-rib-left-x), var(--bc-hero-rib-left-y), 0) rotate(-17deg) skewY(-8deg);
+}
+
+.scroll-hero .architecture-rib-center {
+  transform: translate3d(var(--bc-hero-rib-center-x), var(--bc-hero-rib-center-y), 0) rotate(8deg) scale(var(--bc-hero-rib-center-scale));
+}
+
+.scroll-hero .architecture-rib-back {
+  transform: translate3d(var(--bc-hero-rib-back-x), var(--bc-hero-rib-back-y), 0) rotate(18deg);
+}
+
+.scroll-hero-title {
+  opacity: var(--bc-hero-title-opacity);
+  overflow-wrap: anywhere;
+  transform: translate3d(0, var(--bc-hero-title-y), 0);
+  will-change: opacity, transform;
+}
+
+.scroll-hero-wordmark {
+  opacity: var(--bc-hero-word-opacity);
+  transform: translate3d(0, var(--bc-hero-word-y), 0) scale(var(--bc-hero-word-scale));
+  transform-origin: center center;
+  will-change: opacity, transform;
+}
+
+.scroll-hero-class {
+  opacity: var(--bc-hero-class-opacity);
+  transform: translate3d(-50%, var(--bc-hero-class-y), 0);
+  will-change: opacity, transform;
+}
+
+.scroll-hero-next {
+  opacity: var(--bc-hero-next-opacity);
+  transform: translate3d(0, var(--bc-hero-next-y), 0);
+  will-change: opacity, transform;
+}
+
+.scroll-hero-next img {
+  transform: scale(var(--bc-hero-next-scale));
+  transform-origin: center top;
+}
+
+.scroll-hero-next-title {
+  filter: blur(var(--bc-hero-next-title-blur));
+  opacity: var(--bc-hero-next-title-opacity);
+  overflow-wrap: anywhere;
+  transform: translate3d(0, var(--bc-hero-next-title-y), 0);
+  will-change: filter, opacity, transform;
+}
+
+@media (min-width: 768px) {
+  .scroll-hero-title {
+    transform: translate3d(-50%, var(--bc-hero-title-y), 0);
+  }
 }
 
 .glass-line-overlay::after {

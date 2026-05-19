@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowTextLink,
   BarsIcon,
@@ -271,10 +271,14 @@ const sectionLinks = [
 
 const brandLetters = ['L', 'U', 'M', 'A'];
 
+const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
+const smooth = (value: number) => value * value * (3 - 2 * value);
+
 function App() {
   const [locale, setLocale] = useState<Locale>(getInitialLocale);
   const [themeMode, setThemeMode] = useState<ThemeMode>(getInitialTheme);
   const [menuOpen, setMenuOpen] = useState(false);
+  const heroStageRef = useRef<HTMLElement | null>(null);
 
   const t = copy[locale];
 
@@ -304,6 +308,70 @@ function App() {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [menuOpen]);
+
+  useEffect(() => {
+    let frame = 0;
+
+    const updateHeroMotion = () => {
+      frame = 0;
+      const stage = heroStageRef.current;
+
+      if (!stage) {
+        return;
+      }
+
+      const rect = stage.getBoundingClientRect();
+      const viewportHeight = Math.max(window.innerHeight, 1);
+      const travel = Math.max(stage.offsetHeight - viewportHeight, 1);
+      const progress = clamp(-rect.top / travel);
+      const imageProgress = smooth(clamp((progress - 0.48) / 0.52));
+      const titleProgress = smooth(clamp(progress / 0.42));
+      const wordProgress = smooth(clamp(progress / 0.92));
+      const rootStyle = document.documentElement.style;
+
+      rootStyle.setProperty('--bc-hero-title-y', `${-titleProgress * 86}px`);
+      rootStyle.setProperty('--bc-hero-title-opacity', `${1 - titleProgress}`);
+      rootStyle.setProperty('--bc-hero-word-y', `${-wordProgress * viewportHeight * 0.42}px`);
+      rootStyle.setProperty('--bc-hero-word-scale', `${1 - wordProgress * 0.46}`);
+      rootStyle.setProperty('--bc-hero-word-opacity', `${1 - imageProgress * 0.18}`);
+      rootStyle.setProperty('--bc-hero-class-y', `${-wordProgress * viewportHeight * 0.20}px`);
+      rootStyle.setProperty('--bc-hero-class-opacity', `${1 - imageProgress * 0.62}`);
+      rootStyle.setProperty('--bc-hero-rib-left-x', `${-progress * 130}px`);
+      rootStyle.setProperty('--bc-hero-rib-left-y', `${-progress * viewportHeight * 0.46}px`);
+      rootStyle.setProperty('--bc-hero-rib-center-x', `${-progress * 330}px`);
+      rootStyle.setProperty('--bc-hero-rib-center-y', `${-progress * viewportHeight * 0.48}px`);
+      rootStyle.setProperty('--bc-hero-rib-center-scale', `${1 - progress * 0.16}`);
+      rootStyle.setProperty('--bc-hero-rib-back-x', `${progress * 90}px`);
+      rootStyle.setProperty('--bc-hero-rib-back-y', `${-progress * viewportHeight * 0.28}px`);
+      rootStyle.setProperty('--bc-hero-next-y', `${(1 - imageProgress) * viewportHeight}px`);
+      rootStyle.setProperty('--bc-hero-next-scale', `${1.055 - imageProgress * 0.055}`);
+      rootStyle.setProperty('--bc-hero-next-opacity', `${imageProgress}`);
+      rootStyle.setProperty('--bc-hero-next-title-y', `${(1 - imageProgress) * 120}px`);
+      rootStyle.setProperty('--bc-hero-next-title-blur', `${(1 - imageProgress) * 13}px`);
+      rootStyle.setProperty('--bc-hero-next-title-opacity', `${imageProgress}`);
+    };
+
+    const requestUpdate = () => {
+      if (frame) {
+        return;
+      }
+
+      frame = window.requestAnimationFrame(updateHeroMotion);
+    };
+
+    updateHeroMotion();
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+
+    return () => {
+      if (frame) {
+        window.cancelAnimationFrame(frame);
+      }
+
+      window.removeEventListener('scroll', requestUpdate);
+      window.removeEventListener('resize', requestUpdate);
+    };
+  }, []);
 
   const toggleLocale = () => setLocale((current) => (current === 'en' ? 'ja' : 'en'));
   const toggleTheme = () => setThemeMode((current) => (current === 'light' ? 'dark' : 'light'));
@@ -369,50 +437,63 @@ function App() {
         </div>
       ) : null}
 
-      <section data-melius-ui-id="hero-section" className="relative min-h-[100svh] overflow-hidden bg-[#f7f7f4] text-black dark:bg-[#0d0e10] dark:text-white">
-        <div data-melius-ui-id="hero-architecture" data-melius-ui-role="image" className="architecture-field">
-          <span className="architecture-rib architecture-rib-left" />
-          <span className="architecture-rib architecture-rib-center" />
-          <span className="architecture-rib architecture-rib-back" />
+      <section
+        ref={heroStageRef}
+        data-melius-ui-id="hero-scroll-stage"
+        className="relative h-[260svh] bg-[#f7f7f4] text-black dark:bg-[#0d0e10] dark:text-white"
+      >
+        <div data-melius-ui-id="hero-section" className="scroll-hero sticky top-0 h-[100svh] overflow-hidden">
+          <div data-melius-ui-id="hero-architecture" data-melius-ui-role="image" className="architecture-field">
+            <span className="architecture-rib architecture-rib-left" />
+            <span className="architecture-rib architecture-rib-center" />
+            <span className="architecture-rib architecture-rib-back" />
+          </div>
+          <h1
+            data-melius-ui-id="hero-title"
+            className="scroll-hero-title absolute left-5 right-5 top-[86px] z-10 text-center text-[23px] font-normal uppercase leading-[1.06] tracking-[0] md:left-1/2 md:right-auto md:top-5 md:w-[420px] md:text-[28px]"
+          >
+            {t.hero.title}
+          </h1>
+          <div
+            data-melius-ui-id="hero-wordmark"
+            className="scroll-hero-wordmark absolute inset-x-5 top-[42%] z-10 grid grid-cols-4 items-center text-[110px] font-normal uppercase leading-none tracking-[0] md:inset-x-10 md:top-[43%] md:text-[188px]"
+            aria-label="Luma"
+          >
+            {brandLetters.map((letter, index) => (
+              <span key={letter} data-melius-ui-id={`hero-wordmark-letter-${index + 1}`} className="text-center">
+                {letter}
+              </span>
+            ))}
+          </div>
+          <p
+            data-melius-ui-id="hero-class-label"
+            className="scroll-hero-class absolute bottom-[26%] left-1/2 z-10 w-[190px] -translate-x-1/2 text-center text-[13px] font-medium uppercase leading-[1.25] text-black/[0.46] dark:text-white/[0.58] md:bottom-[46%] md:left-[73%]"
+          >
+            {t.hero.class}
+          </p>
+          <div data-melius-ui-id="hero-transition-image-panel" className="scroll-hero-next absolute inset-0 z-20 overflow-hidden">
+            <ImagePanel data-melius-ui-id="hero-transition-building-panel" uiId="hero-transition-building-image" src={images.tower} alt={t.intro.title} eager />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[34%] bg-[linear-gradient(180deg,rgba(247,247,244,0)_0%,rgba(247,247,244,0.98)_100%)] dark:bg-[linear-gradient(180deg,rgba(13,14,16,0)_0%,rgba(13,14,16,0.98)_100%)]" />
+            <h2
+              data-melius-ui-id="hero-transition-title"
+              className="scroll-hero-next-title absolute bottom-10 left-5 right-5 grid gap-1 text-[38px] font-normal uppercase leading-[0.9] tracking-[0] text-black dark:text-white md:bottom-9 md:left-10 md:right-10 md:grid-cols-2 md:gap-6 md:text-[70px] md:leading-[0.92]"
+            >
+              <span>{t.intro.title.split(' to ')[0]}</span>
+              <span className="text-right">{t.intro.title.includes(' to ') ? `to ${t.intro.title.split(' to ')[1]}` : t.intro.eyebrow}</span>
+            </h2>
+          </div>
+          <a
+            data-melius-ui-id="hero-scroll-button"
+            href="#project"
+            aria-label={t.hero.scroll}
+            className="absolute bottom-5 right-5 z-30 inline-grid h-9 w-9 place-items-center rounded-[7px] bg-black/[0.06] text-black transition hover:bg-black/[0.12] dark:bg-white/[0.14] dark:text-white dark:hover:bg-white/[0.22]"
+          >
+            <DownIcon />
+          </a>
         </div>
-        <h1
-          data-melius-ui-id="hero-title"
-          className="absolute left-1/2 top-[90px] z-10 w-[300px] -translate-x-1/2 text-center text-[25px] font-normal uppercase leading-[1.02] tracking-[0] md:top-5 md:w-[420px] md:text-[28px]"
-        >
-          {t.hero.title}
-        </h1>
-        <div
-          data-melius-ui-id="hero-wordmark"
-          className="absolute inset-x-5 top-[42%] z-10 grid grid-cols-4 items-center text-[110px] font-normal uppercase leading-none tracking-[0] md:inset-x-10 md:top-[43%] md:text-[188px]"
-          aria-label="Luma"
-        >
-          {brandLetters.map((letter, index) => (
-            <span key={letter} data-melius-ui-id={`hero-wordmark-letter-${index + 1}`} className="text-center">
-              {letter}
-            </span>
-          ))}
-        </div>
-        <p
-          data-melius-ui-id="hero-class-label"
-          className="absolute bottom-[26%] left-1/2 z-10 w-[190px] -translate-x-1/2 text-center text-[13px] font-medium uppercase leading-[1.25] text-black/[0.46] dark:text-white/[0.58] md:bottom-[46%] md:left-[73%]"
-        >
-          {t.hero.class}
-        </p>
-        <a
-          data-melius-ui-id="hero-scroll-button"
-          href="#project"
-          aria-label={t.hero.scroll}
-          className="absolute bottom-5 right-5 z-10 inline-grid h-9 w-9 place-items-center rounded-[7px] bg-black/[0.06] text-black transition hover:bg-black/[0.12] dark:bg-white/[0.14] dark:text-white dark:hover:bg-white/[0.22]"
-        >
-          <DownIcon />
-        </a>
       </section>
 
       <section id="project" data-melius-ui-id="project-section" className="bg-white text-black dark:bg-[#111315] dark:text-white">
-        <div className="relative h-[88svh] min-h-[620px] overflow-hidden">
-          <ImagePanel data-melius-ui-id="project-tower-panel" uiId="project-tower-image" src={images.tower} alt={t.intro.title} eager />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-[linear-gradient(180deg,rgba(255,255,255,0)_0%,rgba(255,255,255,0.94)_92%)] dark:bg-[linear-gradient(180deg,rgba(17,19,21,0)_0%,rgba(17,19,21,0.96)_92%)]" />
-        </div>
         <div className="grid gap-10 px-5 py-14 md:grid-cols-[1.25fr_0.75fr] md:px-10 md:py-20">
           <div className="animate-fade-up">
             <Eyebrow data-melius-ui-id="project-eyebrow">{t.intro.eyebrow}</Eyebrow>
